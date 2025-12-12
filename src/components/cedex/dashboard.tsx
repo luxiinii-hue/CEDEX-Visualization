@@ -15,13 +15,14 @@ import { FileUploader } from './file-uploader';
 import { FilterControls } from './filter-controls';
 import { CedexDataTable } from './cedex-data-table';
 import { CedexDataChart } from './cedex-data-chart';
-import { Separator } from '../ui/separator';
 
 const initialFilters: DataFilters = {
   clone: '',
   project: '',
   sampleId: '',
   analysisType: '',
+  batchId: '',
+  cedexNr: '',
   dateRange: undefined,
 };
 
@@ -77,17 +78,23 @@ export function Dashboard() {
 
   const filteredData = useMemo(() => {
     return allData.filter((item) => {
-      const { clone, project, sampleId, analysisType, dateRange } = filters;
+      const { clone, project, sampleId, analysisType, batchId, cedexNr, dateRange } = filters;
       
-      if (clone && item.clone !== clone) return false;
-      if (project && item.project !== project) return false;
-      if (analysisType && item.analysisType !== analysisType) return false;
-      if (sampleId && !item.sampleId.toLowerCase().includes(sampleId.toLowerCase())) return false;
+      const matchesProject = filters.project ? item.project === filters.project : true;
+      const matchesClone = filters.clone ? item.clone === filters.clone : true;
+      const matchesType = filters.analysisType ? item.analysisType === filters.analysisType : true;
+      const matchesSampleId = item.sampleId.toLowerCase().includes(filters.sampleId.toLowerCase());
+      const matchesBatchId = filters.batchId 
+        ? item.batchId.toLowerCase().includes(filters.batchId.toLowerCase()) 
+        : true;
+      const matchesCedexNr = filters.cedexNr
+        ? item.cedexNr.toLowerCase().includes(filters.cedexNr.toLowerCase())
+        : true;
       
       if (dateRange?.from) {
         try {
           const itemDate = parse(item.date, 'yyyy-MM-dd', new Date());
-          const toDate = dateRange.to || dateRange.from; // If no 'to' date, check against the 'from' date
+          const toDate = dateRange.to || dateRange.from;
           if (!isWithinInterval(itemDate, { start: dateRange.from, end: toDate })) {
             return false;
           }
@@ -96,7 +103,7 @@ export function Dashboard() {
         }
       }
 
-      return true;
+      return matchesProject && matchesClone && matchesType && matchesSampleId && matchesBatchId && matchesCedexNr;
     });
   }, [allData, filters]);
 

@@ -25,8 +25,8 @@ export function CedexDataChart({ data }: CedexDataChartProps) {
               }}
           />
           <Legend />
-          <Bar yAxisId="left" dataKey="vcd" fill="hsl(var(--primary))" name="VCD (10^6/mL)" />
-          <Bar yAxisId="right" dataKey="viability" fill="hsl(var(--accent))" name="Viability (%)" />
+          <Bar yAxisId="left" dataKey="glucose" fill="hsl(var(--primary))" name="Glucose" />
+          <Bar yAxisId="right" dataKey="mabs" fill="hsl(var(--accent))" name="mAbs" />
         </BarChart>
       </ResponsiveContainer>
     </div>

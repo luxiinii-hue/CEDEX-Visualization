@@ -20,7 +20,7 @@ export function FileUploader({ onDataParsed, onFileReset }: FileUploaderProps) {
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = event.target.files?.[0];
     if (selectedFile) {
-      if (selectedFile.type === 'text/csv' || selectedFile.name.endsWith('.csv')) {
+      if (selectedFile.type === 'text/csv' || selectedFile.name.endsWith('.csv') || selectedFile.type === 'text/tab-separated-values') {
         setFile(selectedFile);
       } else {
         toast({
@@ -40,32 +40,129 @@ export function FileUploader({ onDataParsed, onFileReset }: FileUploaderProps) {
     if (input) input.value = '';
   }
 
-  const parseCSV = (text: string): CedexData[] => {
-    const lines = text.trim().split(/\r?\n/);
+  const parseComplexCSV = (lines: string[], delimiter: string): CedexData[] => {
+    const data: CedexData[] = [];
+    const rows = lines.slice(1);
+
+    rows.forEach((row, rowIndex) => {
+      if (!row.trim()) return;
+      const values = row.split(delimiter).map(v => v.trim());
+      
+      let dateString = values[40]?.trim();
+      let date = dateString || new Date().toISOString().split('T')[0];
+
+      if (dateString) {
+          const separator = dateString.includes('.') ? '.' : dateString.includes('/') ? '/' : null;
+
+          if (separator) {
+              const parts = dateString.split(separator);
+              if (parts.length === 3) {
+                  const day = parts[0].padStart(2, '0');
+                  const month = parts[1].padStart(2, '0');
+                  const year = parts[2];
+                  date = `${year}-${month}-${day}`;
+              }
+          }
+      }
+
+      for (let i = 0; i < 8; i++) {
+        const batchId = values[i] || 'N/A';
+        const cedexNr = values[8 + (i * 3)] || 'N/A';
+        const sampleIdIndex = 32 + i;
+        const sampleId = values[sampleIdIndex];
+
+        if (sampleId && sampleId !== '') {
+          const analysisTypeIndex = 8 + (i * 3) + 1;
+          const resultIndex = 8 + (i * 3) + 2;
+          const projectIndex = 41 + (i * 2);
+          const cloneIndex = 41 + (i * 2) + 1;
+
+          const analysisType = values[analysisTypeIndex] || 'Unknown';
+          const resultString = values[resultIndex] ? values[resultIndex].replace(',', '.') : '0';
+          const resultValue = parseFloat(resultString) || 0;
+          
+          const project = values[projectIndex] || 'N/A';
+          const clone = values[cloneIndex] || 'N/A';
+
+          let glucose = 0;
+          let mabs = 0;
+
+          const typeLower = analysisType.toLowerCase();
+          if (typeLower.includes('glucose') || typeLower.includes('glc')) {
+            glucose = resultValue;
+          } else if (typeLower.includes('mabs') || typeLower.includes('igg') || typeLower.includes('titer') || analysisType.includes('MIGHB / MIGLB')) {
+            mabs = resultValue;
+          }
+
+          data.push({
+            id: `${sampleId}-${rowIndex}-${i}`,
+            batchId,
+            cedexNr,
+            clone,
+            project,
+            sampleId,
+            analysisType,
+            date,
+            glucose,
+            mabs,
+          });
+        }
+      }
+    });
+
+    return data;
+  };
+
+  const parseGenericCSV = (lines: string[], delimiter: string): CedexData[] => {
     if (lines.length < 2) return [];
     
-    const header = lines[0].split(',').map(h => h.trim());
+    const header = lines[0].split(delimiter).map(h => h.trim());
     const rows = lines.slice(1);
 
     return rows.map((row, index) => {
-      const values = row.split(',').map(v => v.trim());
+      const values = row.split(delimiter).map(v => v.trim());
       const entry = header.reduce((obj, key, i) => {
-        obj[key] = values[i];
+        if (key) obj[key] = values[i];
         return obj;
       }, {} as any);
 
       return {
         id: entry.id || `${entry.sampleId}-${index}` || `row-${index}`,
+        batchId: entry.batchId || 'N/A',
+        cedexNr: entry.cedexNr || 'N/A',
         clone: entry.clone || 'N/A',
         project: entry.project || 'N/A',
         sampleId: entry.sampleId || 'N/A',
         analysisType: entry.analysisType || 'N/A',
         date: entry.date || new Date().toISOString().split('T')[0],
-        viability: parseFloat(entry.viability) || 0,
-        tvc: parseFloat(entry.tvc) || 0,
-        vcd: parseFloat(entry.vcd) || 0,
+        glucose: parseFloat(entry.glucose) || 0,
+        mabs: parseFloat(entry.mabs) || 0,
       };
     }).filter(item => item.sampleId !== 'N/A');
+  };
+
+  const detectDelimiter = (line: string): string => {
+    const commaCount = (line.match(/,/g) || []).length;
+    const semicolonCount = (line.match(/;/g) || []).length;
+    const tabCount = (line.match(/\t/g) || []).length;
+
+    if (tabCount > commaCount && tabCount > semicolonCount) return '\t';
+    if (semicolonCount > commaCount) return ';';
+    return ',';
+  };
+
+  const parseCSV = (text: string): CedexData[] => {
+    const lines = text.trim().split(/\r?\n/);
+    if (lines.length === 0) return [];
+    
+    const headerLine = lines[0];
+    const delimiter = detectDelimiter(headerLine);
+    
+    if (headerLine.includes('1-Batch') || headerLine.includes('1-CEDNr')) {
+      return parseComplexCSV(lines, delimiter);
+    } else {
+      return parseGenericCSV(lines, delimiter);
+    }
   };
 
   const handleParse = () => {

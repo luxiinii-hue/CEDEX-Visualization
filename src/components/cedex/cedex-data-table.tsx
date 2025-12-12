@@ -27,9 +27,8 @@ export function CedexDataTable({ data }: CedexDataTableProps) {
             <TableHead>Clone</TableHead>
             <TableHead>Analysis Type</TableHead>
             <TableHead>Date</TableHead>
-            <TableHead className="text-right">Viability (%)</TableHead>
-            <TableHead className="text-right">TVC (10^6/mL)</TableHead>
-            <TableHead className="text-right">VCD (10^6/mL)</TableHead>
+            <TableHead className="text-right">Glucose</TableHead>
+            <TableHead className="text-right">mAbs (MIGHB / MIGLB)</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -42,9 +41,8 @@ export function CedexDataTable({ data }: CedexDataTableProps) {
                 <Badge variant="secondary">{item.analysisType}</Badge>
               </TableCell>
               <TableCell>{new Date(item.date).toLocaleDateString()}</TableCell>
-              <TableCell className="text-right">{item.viability.toFixed(2)}</TableCell>
-              <TableCell className="text-right">{item.tvc.toFixed(2)}</TableCell>
-              <TableCell className="text-right">{item.vcd.toFixed(2)}</TableCell>
+              <TableCell className="text-right">{item.glucose > 0 ? item.glucose.toFixed(2) : '-'}</TableCell>
+              <TableCell className="text-right">{item.mabs > 0 ? item.mabs.toFixed(2) : '-'}</TableCell>
             </TableRow>
           ))}
         </TableBody>
