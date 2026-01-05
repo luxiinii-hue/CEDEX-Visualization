@@ -23,6 +23,8 @@ export function CedexDataTable({ data }: CedexDataTableProps) {
         <TableHeader className="sticky top-0 bg-card z-10">
           <TableRow>
             <TableHead>Sample ID</TableHead>
+            <TableHead>Batch ID</TableHead>
+            <TableHead>CEDEX Nr.</TableHead>
             <TableHead>Project</TableHead>
             <TableHead>Clone</TableHead>
             <TableHead>Analysis Type</TableHead>
@@ -35,6 +37,8 @@ export function CedexDataTable({ data }: CedexDataTableProps) {
           {data.map((item) => (
             <TableRow key={item.id}>
               <TableCell className="font-medium">{item.sampleId}</TableCell>
+              <TableCell>{item.batchId}</TableCell>
+              <TableCell>{item.cedexNr}</TableCell>
               <TableCell>{item.project}</TableCell>
               <TableCell>{item.clone}</TableCell>
               <TableCell>
